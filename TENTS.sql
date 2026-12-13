@@ -1,190 +1,131 @@
-USE gaza_prices_db;
+-- ===== الأسعار (1_shelter_prices) =====
+
+SELECT * FROM tents.`1_shelter_prices`;
+
+SELECT * FROM tents.`1_shelter_prices` WHERE Geography = 'Gaza';
+
+SELECT * FROM tents.`1_shelter_prices` WHERE Item LIKE '%tarpaulin%';
 
 
-SELECT * FROM`gaza_prices_clean.csv`;
-
-
-
-
-SELECT 
-    commodity_name_en,
-    unit_en,
-    price_before_war,
-    price_after_war,
-    ROUND(((price_after_war - price_before_war) / price_before_war) * 100, 2) AS shock_change_pct
-FROM `gaza_prices_clean.csv`
-ORDER BY shock_change_pct DESC;
-
-
-SELECT 
-    commodity_name_en,
-    unit_en,
-    price_before_war,
-    GREATEST(
-        price_after_war, `price nov _2023`, `price dec_2023`, `price jan_2024`,
-        `price feb_2024`, `price mar_2024`, `price apr_2024`, `price may_2024`,
-        `price jun_2024`, `price july_2024`, `price aug_2024`, `price sep_2024`,
-        `price oct_2024`, `price nov_2024`, `price dec_2024`
-    ) AS peak_price
-FROM `gaza_prices_clean.csv`
-ORDER BY peak_price DESC;
-
-
-SELECT 
-    commodity_name_en,
-    unit_en,
-    price_before_war,
-    CAST(REPLACE(cumulative_change_pct, '%', '') AS DECIMAL(10,2)) AS cumulative_change_num
-FROM `gaza_prices_clean.csv`
-ORDER BY cumulative_change_num DESC
-LIMIT 15;
-
-
-SELECT 
-    commodity_name_en,
-    CASE 
-        WHEN commodity_name_en LIKE '%water%' THEN 'Water'
-        WHEN commodity_name_en LIKE '%rice%' OR commodity_name_en LIKE '%flour%' 
-             OR commodity_name_en LIKE '%bread%' THEN 'Staple Food'
-        WHEN commodity_name_en LIKE '%gasoline%' OR commodity_name_en LIKE '%diesel%' 
-             OR commodity_name_en LIKE '%Gas Cylinder%' THEN 'Fuel'
-        WHEN commodity_name_en LIKE '%cigarette%' THEN 'Non-Essential'
-        ELSE 'Other Food'
-    END AS category,
-    price_before_war,
-    price_after_war,
-    CAST(REPLACE(cumulative_change_pct, '%', '') AS DECIMAL(10,2)) AS cumulative_change_num
-FROM `gaza_prices_clean.csv`
-ORDER BY category, cumulative_change_num DESC;
-
-
-SELECT 
-    CASE 
-        WHEN commodity_name_en LIKE '%water%' THEN 'Water'
-        WHEN commodity_name_en LIKE '%rice%' OR commodity_name_en LIKE '%flour%' 
-             OR commodity_name_en LIKE '%bread%' THEN 'Staple Food'
-        WHEN commodity_name_en LIKE '%gasoline%' OR commodity_name_en LIKE '%diesel%' 
-             OR commodity_name_en LIKE '%Gas Cylinder%' THEN 'Fuel'
-        WHEN commodity_name_en LIKE '%cigarette%' THEN 'Non-Essential'
-        ELSE 'Other Food'
-    END AS category,
-    COUNT(*) AS item_count,
-    ROUND(AVG(CAST(REPLACE(cumulative_change_pct, '%', '') AS DECIMAL(10,2))), 2) AS avg_cumulative_change
-FROM `gaza_prices_clean.csv`
-GROUP BY category
-ORDER BY avg_cumulative_change DESC;
-
-
-
-SELECT 
-    commodity_name_en,
-    unit_en,
-    price_before_war,
-    GREATEST(
-        price_after_war, `price nov _2023`, `price dec_2023`, `price jan_2024`,
-        `price feb_2024`, `price mar_2024`, `price apr_2024`, `price may_2024`,
-        `price jun_2024`, `price july_2024`, `price aug_2024`, `price sep_2024`,
-        `price oct_2024`, `price nov_2024`, `price dec_2024`, `price jan_2025`,
-        `price feb_2025`, `price mar_2025`, `price apr_2025`, `price may_2025`,
-        `price jun_2025`, `price july_2025`, `price aug_2025`, `price sep_2025`,
-        `price oct_2025`, `price nov_2025`, `price dec_2025`
-    ) AS peak_price,
-    ROUND(((GREATEST(
-        price_after_war, `price nov _2023`, `price dec_2023`, `price jan_2024`,
-        `price feb_2024`, `price mar_2024`, `price apr_2024`, `price may_2024`,
-        `price jun_2024`, `price july_2024`, `price aug_2024`, `price sep_2024`,
-        `price oct_2024`, `price nov_2024`, `price dec_2024`, `price jan_2025`,
-        `price feb_2025`, `price mar_2025`, `price apr_2025`, `price may_2025`,
-        `price jun_2025`, `price july_2025`, `price aug_2025`, `price sep_2025`,
-        `price oct_2025`, `price nov_2025`, `price dec_2025`
-    ) - price_before_war) / price_before_war) * 100, 2) AS peak_increase_pct
-FROM `gaza_prices_clean.csv`
-ORDER BY peak_increase_pct DESC
-LIMIT 15;
-
-SELECT 
-    'Oct-Nov 2023' AS month_period,
-    COUNT(*) AS items_increased,
-    ROUND(AVG(`Monthly Percent Change % (Nov.-Oct.)`), 2) AS avg_change
-FROM `gaza_prices_clean.csv`
-WHERE `Monthly Percent Change % (Nov.-Oct.)` > 0.2
-
-UNION ALL
-
-SELECT 
-    'Nov-Dec 2023',
-    COUNT(*),
-    ROUND(AVG(`Monthly Percent Change % (Nov-Dec)`), 2)
-FROM `gaza_prices_clean.csv`
-WHERE `Monthly Percent Change % (Nov-Dec)` > 0.2;
+SELECT a.Item, a.Geography, a.`Value (number)` AS feb, b.`Value (number)` AS jun
+FROM tents.`1_shelter_prices` a JOIN tents.`1_shelter_prices` b
+ON a.Item = b.Item AND a.Geography = b.Geography
+WHERE a.Period LIKE '%Feb%' AND b.Period LIKE '%Jun%';
 
 
 
 
 
--- ===== قيود الدخول (3_entry_restrictions) =====
-SELECT `Date / period (as stated)` AS date_stated, `Measure / figure` AS measure,
-COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit,
-`Who is quoted` AS quoted, Source
-FROM tents.`3_entry_restrictions`
-WHERE `Period group` LIKE 'CURRENT%'
-ORDER BY date_stated DESC;
 
 
 
 
--- قيود الدخول: الفترة الأقدم (EARLIER)
-SELECT `Date / period (as stated)` AS date_stated, `Measure / figure` AS measure,
-COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit,
-`Who is quoted` AS quoted, Source
-FROM tents.`3_entry_restrictions`
-WHERE `Period group` = 'EARLIER'
-AND `Measure / figure` <> 'Daily truck entries, average'
-ORDER BY date_stated DESC;
+SELECT Item, Geography, Period, `Value (number)`, Currency FROM tents.`1_shelter_prices`
+ORDER BY REPLACE(`Value (number)`, ',', '') + 0 DESC LIMIT 10;
+
+
+
+SELECT a.Item, a.Geography, a.`Value (number)` AS feb, b.`Value (number)` AS jun,
+ROUND((REPLACE(b.`Value (number)`, ',', '') / REPLACE(a.`Value (number)`, ',', '') - 1) * 100) AS pct
+FROM tents.`1_shelter_prices` a JOIN tents.`1_shelter_prices` b
+ON a.Item = b.Item AND a.Geography = b.Geography
+WHERE a.Period LIKE '%Feb%' AND b.Period LIKE '%Jun%'
+ORDER BY pct DESC;
+
+
+
+SELECT a.Item,
+ROUND(AVG(REPLACE(a.`Value (number)`, ',', '')), 1) AS avg_feb,
+ROUND(AVG(REPLACE(b.`Value (number)`, ',', '')), 1) AS avg_jun,
+ROUND((AVG(REPLACE(b.`Value (number)`, ',', '')) / AVG(REPLACE(a.`Value (number)`, ',', '')) - 1) * 100) AS pct
+FROM tents.`1_shelter_prices` a JOIN tents.`1_shelter_prices` b
+ON a.Item = b.Item AND a.Geography = b.Geography
+WHERE a.Period LIKE '%Feb%' AND b.Period LIKE '%Jun%'
+GROUP BY a.Item ORDER BY pct DESC;
 
 
 
 
--- مين المصدر وكم رقم أخذنا منه (للحكم على الموثوقية)
-SELECT `Who is quoted` AS quoted, `Period group` AS period_group, COUNT(*) AS n
-FROM tents.`3_entry_restrictions`
-WHERE `Measure / figure` <> 'Daily truck entries, average'
-GROUP BY `Who is quoted`, `Period group`
-ORDER BY n DESC;
 
 
 
 
 
---  من الأكثر للأقل مع النسبة من المجموع
 
 
+=======العواصف=======
 
-SELECT Governorate, CAST(REPLACE(`Tent count`, ',', '') AS UNSIGNED) AS tents,
-ROUND(100 * CAST(REPLACE(`Tent count`, ',', '') AS UNSIGNED) / 291651, 1) AS pct_of_strip,
-Imagery, `Source date`
-FROM tents.`4_satellite_tents_by_governorat`
-WHERE Governorate NOT LIKE 'Gaza Strip%'
-ORDER BY tents DESC;
-
-
-SELECT COUNT(*) AS n_rows,
-SUM(CAST(REPLACE(`Tent count`, ',', '') AS UNSIGNED)) AS sum_5_governorates
-FROM tents.`4_satellite_tents_by_governorat`
-WHERE Governorate NOT LIKE 'Gaza Strip%';
+SELECT LEFT(`Date / period (as stated)`, 4) AS year,
+COUNT(*) AS rows_count, COUNT(DISTINCT Event) AS events, COUNT(DISTINCT Source) AS sources
+FROM tents.`2_storm_events`
+GROUP BY year ORDER BY year DESC;
 
 
 
 
 SELECT `Date / period (as stated)` AS date_stated, Event, Metric,
-`Value (number)` AS value, Unit, Source
+COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit, Geography
 FROM tents.`2_storm_events`
-WHERE Metric LIKE '%tent%' AND (Metric LIKE '%flood%' OR Metric LIKE '%damag%')
-UNION ALL
-SELECT 'صور 5 أبريل 2026', 'Satellite count', 'Tents in Gaza Strip (5 governorates)',
-`Tent count`, 'tents', Source
-FROM tents.`4_satellite_tents_by_governorat`
-WHERE Governorate LIKE 'Gaza Strip%';
+WHERE `Date / period (as stated)` LIKE '2026%'
+ORDER BY date_stated DESC;
+
+
+
+
+SELECT `Date / period (as stated)` AS date_stated, Event, Metric,
+COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit, Geography
+FROM tents.`2_storm_events`
+WHERE `Date / period (as stated)` LIKE '2025%'
+ORDER BY date_stated DESC;
+
+
+
+SELECT Metric, Unit,
+SUM(`Date / period (as stated)` LIKE '2026%') AS rows_2026,
+SUM(`Date / period (as stated)` LIKE '2025%') AS rows_2025
+FROM tents.`2_storm_events`
+GROUP BY Metric, Unit
+ORDER BY rows_2026 DESC, rows_2025 DESC;
+
+
+
+
+
+
+SELECT LEFT(`Date / period (as stated)`, 7) AS month,
+MAX(CASE WHEN Unit LIKE 'households%' THEN REPLACE(`Value (number)`, ',', '') + 0 END) AS max_households_hit,
+MAX(CASE WHEN Unit LIKE 'shelters%' OR Unit LIKE 'tents%' THEN REPLACE(`Value (number)`, ',', '') + 0 END) AS max_shelters_tents_hit,
+SUM(CASE WHEN Unit LIKE 'death%' THEN REPLACE(`Value (number)`, ',', '') + 0 END) AS deaths_recorded
+FROM tents.`2_storm_events`
+WHERE Event LIKE '%storm%' OR Event LIKE '%rain%' OR Event LIKE '%Hypothermia%' OR Event LIKE '%wind%'
+GROUP BY month HAVING month LIKE '20%'
+ORDER BY month DESC;
+
+
+
+
+
+SELECT `Date / period (as stated)` AS date_stated, Metric,
+COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit, Source
+FROM tents.`2_storm_events`
+WHERE Metric LIKE '%tent%' OR Metric LIKE '%stock%' OR Event LIKE '%stock%' OR Event LIKE '%Tent quality%'
+ORDER BY date_stated DESC;
+
+
+
+SELECT `Date / period (as stated)` AS date_stated, Event, Metric,
+COALESCE(`Value (number)`, `Value (text, when not a single number)`) AS value, Unit, Source
+FROM tents.`2_storm_events`
+WHERE Unit LIKE '%death%' OR Event LIKE '%Hypothermia%' OR Metric LIKE '%died%' OR Metric LIKE '%killed%'
+ORDER BY date_stated DESC;
+
+
+
+
+SELECT Source, COUNT(*) AS rows_count, MIN(`Date / period (as stated)`) AS first_date, MAX(`Date / period (as stated)`) AS last_date
+FROM tents.`2_storm_events`
+GROUP BY Source
+ORDER BY rows_count DESC;
 
 
 
